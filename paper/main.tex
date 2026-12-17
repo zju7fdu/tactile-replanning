@@ -1,0 +1,644 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,top=1.03in,bottom=1.01in,left=1.07in,right=1.07in,
+            headheight=14pt,headsep=16pt,footskip=27pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,enumitem,microtype,fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[numbers,sort&compress]{natbib}
+\definecolor{ink}{HTML}{142D40}
+\definecolor{teal}{HTML}{006C70}
+\definecolor{rust}{HTML}{AD4525}
+\definecolor{slate}{HTML}{43596A}
+\definecolor{grid}{HTML}{CCD6DA}
+\usepackage[colorlinks=true,citecolor=teal,linkcolor=teal,urlcolor=teal,
+  pdftitle={When Does Touch Change the Decision to Replan?},
+  pdfauthor={Shaohua Sun},pdfsubject={Decision theory for tactile robot manipulation}]{hyperref}
+\usepackage{bookmark}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{slate}When Does Touch Change the Decision to Replan?}
+\fancyhead[R]{\small\sffamily\color{slate}S. Sun}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{.16em}
+\setlist{leftmargin=1.7em,itemsep=.16em,parsep=0pt,topsep=.45em}
+\setlength{\emergencystretch}{1.6em}
+\setlength{\textfloatsep}{13pt plus 2pt minus 2pt}
+\setlength{\intextsep}{12pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{6pt}
+\setlength{\belowcaptionskip}{0pt}
+\setlength{\bibsep}{3pt plus .4pt}
+\raggedbottom
+\widowpenalty=9000
+\clubpenalty=9000
+\newtheoremstyle{plainpaper}{8pt}{6pt}{\normalfont}{}{\bfseries\color{ink}}{.}{.5em}{}
+\theoremstyle{plainpaper}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\key}[1]{\textbf{\color{ink}#1}}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\fontsize{18}{22}\selectfont\bfseries\color{ink}When Does Touch Change the Decision to Replan?\par}
+\vspace{11pt}
+{\large Shaohua Sun\par}
+\vspace{4pt}
+{\small \'Ecole Polytechnique F\'ed\'erale de Lausanne (EPFL)\\
+The University of Hong Kong\par}
+\end{center}
+\vspace{3pt}
+\begin{abstract}
+A robot executing an action chunk from a vision-language-action policy can keep its remaining commands or replan using fresh touch. How much of the value of tactile feedback can a threshold on prediction error recover? We study one decision with two fixed continuation protocols. For finite tactile observations, the regret of the best threshold splits exactly into two losses. Compression hides conflicting action preferences within a score bin. Ordering forces errors across distinct bins. We derive sharp regret certificates for interval-valued action advantages and construct a minimax mixture of thresholds. One isotonic regression yields optimal cuts for every query price and separates the integrated losses into two squared errors. In a contact model with opposite load trends, the value of a noisy sign measurement depends explicitly on its error rate, arrival time, and the available correction. Perfect prediction on demonstrations can still leave the effect of a new action unidentified. Lean 4 checks the finite decision identities, interval witnesses, and contact counterexamples. The examples use constructed decision tables and published aggregate counts.
+\end{abstract}
+
+\section{Introduction}
+
+A gripper pushes a plug toward a socket. The tactile image barely changes. The plug may be sliding steadily into place, or it may be resting against the rim while the arm keeps pushing. A predictor that expects little change can be accurate in both cases. The controller must estimate how much replacing the remaining commands would improve the outcome, given the delay and the quality of the replacement.
+
+Consider a vision--language--action (VLA) policy that generates several commands per query. A controller can monitor the execution of this \emph{action chunk} at a higher frequency than it can run the full policy. A scalar alarm is appealing because it is cheap to evaluate. Two design choices then matter. The monitor compresses a tactile history into a score, and the controller decides whether larger scores should always make a new query more likely. Even an optimal threshold cannot undo either choice.
+
+The distinction is visible in a simple example. Suppose two equally frequent contact conditions yield the same error score and favor opposite actions by equal amounts. No rule using that score can exploit the difference. Now give the conditions distinct scores, but assign the smaller score to the condition that favors replanning. A lookup table can recover the entire gain. A rule that replans only above a threshold still recovers none. These failures call for different changes to the controller.
+
+\key{Scope and contributions.}
+We fix the underlying policy and vary the information and decision rule available to one external gate. Our main result gives an exact accounting of the two losses, a test for when both vanish, and a quantitative certificate from any inverted pair of scores. For uncertain paired outcomes we give sharp certificates and a minimax mixture of cuts. For known outcomes we use a single isotonic fit to analyze all prices and query budgets. We connect these results to measurement timing and correction limits in a scalar contact model.
+
+\section{Prior work and relation to existing results}\label{sec:prior}
+
+\key{Tactile policies and action chunks.}
+SimpleTouch trains a tactile expert with multi-horizon supervision and reuses current tactile features during action generation \citep[Eq.~6 and Table~11]{simple}. Its execution-horizon comparison changes the refresh rate of all observations. It cannot isolate the value of a new tactile sample. Action chunking can improve imitation under particular stability and distributional assumptions \citep{chunk}. Our counterexample concerns a disturbance that an executable command cannot depend on before a deadline. Both properties can hold in the same system.
+
+\key{Intervention mechanisms.}
+VLA-Corrector combines a rolling visual threshold, persistence checks, and guided resampling \citep{corrector}. MXI-ReTac scores local correction and early replanning relative to keeping, using multimodal inputs and reductions in five-step demonstration action error as supervision \citep{mxi}. ViTaR compares bounded residual options at approximately restored contact states \citep{vitar}. RESCUE studies the utility of runtime alarms by branching robot and policy state \citep{rescue}. These systems motivate the decision problem. The static binary threshold studied here models one restricted interface. It does not describe all of their control paths.
+
+\key{Decision value and ranking.}
+A predictor can be useful for an outcome yet irrelevant to the optimal action. Qualitative interactions in treatment selection \citep{gunter} and variable importance for optimal treatment rules \citep{hines} express this distinction. The first identity below specializes that classical decision comparison to a keep-or-replan gate. Threshold policy learning also has a statistical regret literature \citep{crippa}. We study the loss that remains even if a designer knows the exact conditional means. We then address uncertainty in those means separately, following the decision-theoretic distinction between treatment choice and identification \citep{manski}.
+
+\key{Cost curves.}
+Threshold choice connects classification loss to cost curves \citep{orallo}. The simultaneous optimality of isotonic regression for elementary losses is established in \citet{jordan}. The integrated positive-part identity used below is a standard stop-loss formula \citep[p.~159]{kaas}. Our use of these results isolates where a tactile alarm loses decision value. We separate coarsening from ordering, retain the physical distinction between a cost and a subsidy, and derive a paired-sampling correction for the full-information area.
+
+\section{One decision at an execution checkpoint}\label{sec:setup}
+
+Let $X=x$ denote everything already available to the gate, including the task instruction, images, robot state, plan age, remaining commands, and any cached tactile features. The additional signal $Z$ is a fresh tactile measurement or history. The gate chooses between two branches.
+\begin{itemize}
+\item \key{Keep ($K$).} Execute the remaining scheduled prefix and resume the reference query protocol.
+\item \key{Replan ($R$).} Query the same base policy now, use the replacement prefix, and resume the same reference protocol.
+\end{itemize}
+Both branches use the same physical deadline. They may receive new sensory data as prescribed by their respective protocols. In particular, a gate denied $Z$ may still invoke a base policy that uses touch. All comparisons below hold the two branch mechanisms fixed.
+
+Let $Y_K,Y_R$ be their integrable terminal utilities, including the physical effects of waiting or continuing during inference. They need not be deterministic. A further price $c$ penalizes one immediate query in utility units. We charge it once. We do not count a physical delay twice. A change in hardware latency that affects the trajectory requires new outcomes.
+
+Work conditionally on $x$ and suppress it. The possible values $z_i$ form $n$ distinguishable cells with masses $p_i>0$ summing to one. Define
+\begin{equation}\label{eq:gaps}
+ d_i=\E[Y_R-Y_K\mid X=x,Z=z_i],\qquad
+ a_i=p_i(d_i-c),\qquad \mu=\sum_i p_i d_i .
+\end{equation}
+All gains use always keeping as their zero. A rule selecting $R$ in cells $I$ has gain $\sum_{i\in I}a_i$. We write $[u]_+=\max(u,0)$ and $[u]_-=\max(-u,0)$. Randomized rules take convex combinations and cannot improve the optimum for a known table.
+
+\begin{proposition}[Value of the additional signal]\label{pr:value}
+The best rule using only $x$ has gain $B(c)=[\mu-c]_+$. The best rule that also knows the tactile cell has gain $F(c)=\sum_i[a_i]_+$. The value of this information is
+\begin{equation}\label{eq:voi}
+ V(c)=F(c)-B(c)=\min\left\{\sum_i[a_i]_+,\ \sum_i[a_i]_-\right\}.
+\end{equation}
+It is strictly positive exactly when $\min_i d_i<c<\max_i d_i$.
+\end{proposition}
+\begin{proof}
+A fixed rule chooses between zero and $\sum_i a_i$. With $Z$, it can choose independently in each cell. For $P=\sum_i[a_i]_+$ and $N=\sum_i[a_i]_-$, subtracting the fixed gain gives $P-[P-N]_+=\min(P,N)$. Both sums are positive exactly under the stated strict inequalities.
+\end{proof}
+
+The comparison is with the best fixed choice \emph{at the same $x$}. If the gate can choose separately at each $x$, averaging these conditional values gives the population value. A single global threshold over heterogeneous tasks imposes an additional constraint. The conditional optimum then gives an upper bound on what that global threshold can achieve.
+
+
+\section{What a scalar threshold loses}\label{sec:main}
+
+Let $S=s(x,Z)$ be a scalar alarm computed before the choice. It has distinct values $s_1<\cdots<s_m$. Its bins $I_j=\{i:s(x,z_i)=s_j\}$ keep all exact ties together. Quantization or predeclared binning is part of the specified score. Within bin $j$ define
+\[
+ P_j=\sum_{i\in I_j}[a_i]_+,\qquad
+ N_j=\sum_{i\in I_j}[a_i]_-,\qquad
+ b_j=P_j-N_j.
+\]
+A rule that reads the score may act independently in each bin. A nondecreasing binary rule must replan on a suffix. Write the two respective optima as
+\begin{equation}\label{eq:score}
+ A(c)=\sum_{j=1}^{m}[b_j]_+,\qquad
+ H(c)=\max_{0\le k\le m}\sum_{j>k} b_j.
+\end{equation}
+The cuts $k=0$ and $k=m$ include both fixed policies. Thus $B\le H\le A\le F$. An implementation may obtain $H$ with one reverse scan over the bins.
+
+\begin{theorem}[Regret of the best threshold]\label{thm:main}
+For every price and every finite table,
+\begin{align}
+ F-H &=
+ \underbrace{\sum_{j=1}^m\min(P_j,N_j)}_{\text{compression loss } C=F-A}
+ +\underbrace{\min_{0\le k\le m}
+    \left(\sum_{j\le k}[b_j]_+ + \sum_{j>k}[b_j]_-\right)}_
+    {\text{ordering loss } O=A-H}. \label{eq:main}
+\end{align}
+The best threshold attains the full tactile optimum if and only if both conditions hold.
+\begin{enumerate}[label=(\roman*)]
+\item Each score bin has a common optimal action. Equivalently, no bin contains both a strictly positive and a strictly negative $a_i$.
+\item No pair $j<\ell$ has $b_j>0>b_\ell$.
+\end{enumerate}
+Every inverted pair $j<\ell$ with $b_j>0>b_\ell$ certifies
+\begin{equation}\label{eq:inversion}
+ O(c)\ \ge\ \min\{b_j,-b_\ell\}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Full information earns $P_j$ in bin $j$, while the best common action earns $[P_j-N_j]_+$. Their difference is $\min(P_j,N_j)$. Summing proves the first term and its zero criterion.
+
+For cut $k$, each positive bin to its left loses $b_j$, and each negative bin to its right loses $-b_j$ relative to the unconstrained score rule. This gives the second term after minimization. For an inverted pair, either $k\ge j$ and the cut excludes $j$, or $k<j$ and the cut includes $\ell$. At least the smaller of the two margins is lost. In the absence of such a pair, cut just before the first positive bin, or keep everywhere if there is none. This realizes $A$. Both losses are nonnegative, so they must both vanish for $H=F$.
+\end{proof}
+
+\begin{corollary}[Where a learned gate loses value]\label{cor:account}
+Let $G$ be the population gain of any selected threshold on this score. Then
+\begin{equation}\label{eq:account}
+ F-G=C+O+(H-G).
+\end{equation}
+The last term measures selection error within the threshold class. If a controller mixes cuts independently of the current cell, its expected gain also satisfies this identity and the three terms remain nonnegative.
+\end{corollary}
+\begin{proof}
+Insert $A$ and $H$ between $F$ and $G$. A mixture cannot exceed the largest gain of any constituent cut.
+\end{proof}
+
+When $C$ dominates, the score merges histories that call for different decisions. A more flexible mapping of that same score cannot recover the loss. When $O$ dominates, the score preserves information that a different ordering or a nonmonotone rule could use. A strictly increasing transformation preserves ties and order, so it changes neither loss. Reversing the score is a different intervention on the design.
+
+\subsection{A five-cell example}\label{sec:toy}
+
+Table~\ref{tab:cells} gives complete, constructed branch means. The numbers are exact probabilities in a finite example. They serve only to illustrate the decision problem.
+
+\begin{table}[ht]
+\centering
+\caption{A decision table with two distinct sources of regret. Every tactile cell has mass $1/5$. Utilities are success probabilities. The last column is derived in Section~\ref{sec:prices}.}
+\label{tab:cells}
+\smallskip
+\small
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Cell & Score & Keep & Replan & $d_i$ & Bin mean & Isotonic mean\\
+\midrule
+A & 1 & 0.2 & 0.8 & $+0.6$ & $+0.1$ & $-2/15$\\
+B & 1 & 0.7 & 0.3 & $-0.4$ & $+0.1$ & $-2/15$\\
+C & 2 & 0.8 & 0.2 & $-0.6$ & $-0.6$ & $-2/15$\\
+D & 3 & 0.4 & 0.6 & $+0.2$ & $+0.2$ & $+0.2$\\
+E & 4 & 0.1 & 0.9 & $+0.8$ & $+0.8$ & $+0.8$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+At $c=0$, always keeping succeeds with probability $0.44$, and always replanning with $0.56$. The full rule replans in A, D, and E, reaching $0.76$. A score lookup table must also replan in B if it replans in A. Its best success rate is $0.68$. The best threshold replans only at scores 3 and 4, reaching $0.64$. Compression therefore costs eight percentage points and ordering costs four. The loss of twelve points is the ceiling on what could be recovered by removing both restrictions at this price.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\small\sffamily]
+\begin{scope}[x=.87cm,y=8.1cm]
+\node[anchor=west,font=\small\sffamily\bfseries,text=ink] at (-.76,.219){(a) Net advantage by score};
+\foreach \y/\lbl in {-.12/{$-.12$},0/{$0$},.08/{$+.08$},.16/{$+.16$}} {
+\draw[grid!85] (0,\y)--(5.28,\y);
+\node[anchor=east,font=\footnotesize] at (-.04,\y){\lbl};}
+\draw[slate] (0,0)--(5.28,0);
+\foreach \x/\y/\l in {.68/.04/1,3.32/.04/3,4.64/.16/4}{
+\fill[teal] (\x-.33,0) rectangle (\x+.33,\y);
+\node[font=\footnotesize] at (\x,-.146){\l};}
+\fill[rust] (1.67,0) rectangle (2.33,-.12);
+\node[font=\footnotesize] at (2,-.146){2};
+\draw[slate,thick,dashed] (2.66,-.125)--(2.66,.175);
+\node[font=\scriptsize\sffamily,anchor=east,text=slate] at (2.57,.132){Keep};
+\node[font=\scriptsize\sffamily,anchor=west,text=slate] at (2.74,.132){Replan};
+\end{scope}
+\begin{scope}[shift={(7.68cm,0cm)},x=7.6cm,y=.63cm]
+\node[anchor=west,font=\small\sffamily\bfseries,text=ink] at (-.24,2.82){(b) Success probability};
+\foreach \y/\v/\name/\co in {2/.76/Full touch/teal, .8/.68/Score lookup/slate,-.4/.64/Threshold/slate,-1.6/.56/Best fixed/slate}{
+ \node[anchor=east,font=\footnotesize\sffamily] at (0,\y){\name};
+ \fill[\co!80] (0,\y-.215) rectangle (\v,\y+.215);
+ \node[anchor=west,font=\footnotesize] at (\v,\y){\v};}
+\draw[slate] (0,-1.91)--(0,2.34);
+\end{scope}
+\end{tikzpicture}
+\caption{The five-cell example at zero price. Panel (a) shows mass-weighted advantages $b_j$. The dashed cut must exclude the positive first bin to avoid the larger negative second bin. Panel (b) adds the always-keep baseline to each optimal gain.}
+\label{fig:example}
+\end{figure}
+
+\section{What uncertain branch outcomes can certify}\label{sec:uncertainty}
+
+A comparison of fitted rules can be optimistic when the same trials define and evaluate the rule. We instead ask what \emph{every} table consistent with specified intervals implies about the threshold restriction. Let $a_i\in[l_i,u_i]$ and let $\mathcal U=\prod_i[l_i,u_i]$. The masses, scores, and ties are fixed. Write $L_k$ for cells with score index at most $k$ and $R_k$ for the rest. Every cut respects ties. Define
+\begin{align}
+ r_k(a)&=\sum_{i\in L_k}[a_i]_+ + \sum_{i\in R_k}[a_i]_-,\label{eq:reg}\\
+ \underline r_k&=\sum_{i\in L_k}[l_i]_+ + \sum_{i\in R_k}[u_i]_-,&
+ \overline r_k&=\sum_{i\in L_k}[u_i]_+ + \sum_{i\in R_k}[l_i]_-.\label{eq:rectangle}
+\end{align}
+Here $r_k$ compares with the full cell oracle. Using fine cells in both sums retains the loss from score compression.
+
+\begin{theorem}[Sharp interval certificates]\label{thm:box}
+For each cut $k$, the exact range of $r_k$ on $\mathcal U$ is $[\underline r_k,\overline r_k]$. The single vector
+\[
+ a_i^\circ=\max\{l_i,\min\{0,u_i\}\}
+\]
+simultaneously attains the lower endpoint for every cut. Consequently,
+\begin{align}
+ \min_{a\in\mathcal U}\min_k r_k(a)&=\min_k\underline r_k,\label{eq:necessary}\\
+ \min_k\max_{a\in\mathcal U} r_k(a)&=\min_k\overline r_k.\label{eq:robust}
+\end{align}
+The first quantity is the largest lower bound on threshold regret valid throughout the box. The second is the best worst-case guarantee for a single deterministic cut chosen before the table is known.
+\end{theorem}
+
+\begin{proof}
+A kept cell incurs the nondecreasing function $[a_i]_+$ and a replanned cell incurs the nonincreasing function $[a_i]_-$. The projection $a_i^\circ$ minimizes both, including when the interval straddles zero. For a fixed cut, choose the upper endpoints on $L_k$ and the lower endpoints on $R_k$ to maximize every term. The product assumption makes these assignments feasible. Continuity along the segment between the two witnesses gives all intermediate values for real intervals. Minimizing the corresponding endpoint sums over the finite set of cuts proves both equalities.
+\end{proof}
+
+One pass suffices after sorting. Start with all cells on the replan side and move whole bins to the keep side. Update the lower and upper sums separately. A positive lower certificate rules out every deterministic threshold even at the most favorable table. An interval that contains zero for every cell forces the lower certificate to zero, regardless of the sample means.
+
+\key{The quantifiers matter.}
+For two distinct bins with one cell each and $a_1,a_2\in[-1/2,1/2]$, every fixed cut has worst-case regret one. If one learns the actual table before choosing the cut, the worst possible optimal regret is only $1/2$. Only the sign pattern $(+,-)$ creates an ordering loss, which cannot exceed either magnitude. Setting $(a_1,a_2)=(1/2,-1/2)$ attains this bound. Thus $\min_k\overline r_k$ need not be the sharp upper endpoint for the regret of a cut optimized \emph{after} observing the table.
+
+\subsection{A simultaneous certificate from paired samples}\label{sec:bounds}
+
+Suppose each cell has $N_i$ independent paired observations $D_{it}=Y_{R,it}-Y_{K,it}\in[-1,1]$ with mean $d_i$. The outcomes inside a pair may be dependent. Assume the design fixes the counts, masses, bins, and score before these observations. For $0<\alpha<1$ let
+\begin{equation}\label{eq:hoeff}
+ \widehat d_i=\frac1{N_i}\sum_t D_{it},\qquad
+ \epsilon_i=\sqrt{\frac{2\log(2n/\alpha)}{N_i}} .
+\end{equation}
+Intersect $[\widehat d_i-\epsilon_i,\widehat d_i+\epsilon_i]$ with $[-1,1]$, subtract $c$, and multiply by $p_i$ to get $[l_i,u_i]$. Hoeffding's inequality \citep{hoeff} bounds each two-sided failure probability by $\alpha/n$. A union bound gives simultaneous coverage of every $d_i$. On that event, Theorem~\ref{thm:box} applies to every cut and every price without a further multiplicity penalty. Prices must leave the two outcome distributions unchanged.
+
+If the mean paired outcome is subject to an externally justified additive restoration error of at most $\rho_i$, enlarge the half-width by $\rho_i$ before clipping. Replaying the same command twice can reveal drift, but cannot by itself prove such a bound for another command. Correlated checkpoints from one episode cannot be counted as independent samples in~\eqref{eq:hoeff}.
+
+For Table~\ref{tab:cells}, suppose each $d_i$ is known to within $0.05$ at $c=0$. The best lower certificate is $0.11$, and the robust deterministic cut guarantees at most $0.13$ regret. Both minima occur after score 2. The example uses stipulated intervals.
+
+
+\subsection{Randomizing a cut under uncertainty}\label{sec:mix}
+
+With a known table a mixture cannot improve $H$. Under uncertainty a controller can commit to a distribution over cuts before nature selects the table. The table cannot depend on the realized draw. Write $t_j$ for the probability of replanning in bin $j$. Mixtures give exactly $0\le t_1\le\cdots\le t_m\le1$. Indeed, with $t_0=0$ and $t_{m+1}=1$, assigning probability $t_{k+1}-t_k$ to cut $k$ gives these marginals.
+
+For each cell set $U_i=[u_i]_+$ and $W_i=[l_i]_-$. Define the convex functions
+\begin{equation}\label{eq:mix}
+ h_j(t)=\sum_{i\in I_j}\max\{(1-t)U_i,tW_i\},\qquad 0\le t\le1.
+\end{equation}
+This gives an instance of separable convex optimization under a chain constraint \citep{best}. The special form of regret yields an explicit solution by scanning cuts.
+
+\begin{proposition}[Robust mixtures]\label{pr:mix}
+Let $g_j(v)$ denote the right derivative of $h_j$ for $0\le v<1$. The minimum worst-case expected regret of a mixture is
+\begin{equation}\label{eq:mixbound}
+ \sum_j h_j(0)+\int_0^1\min_{0\le k\le m}\sum_{j>k}g_j(v)\,dv .
+\end{equation}
+An optimal mixture draws $v$ uniformly from $[0,1)$ and uses the largest minimizing cut $k(v)$ in the integrand.
+\end{proposition}
+\begin{proof}
+At fixed $t_j$, cell $i$ contributes $(1-t_j)[a_i]_++t_j[a_i]_-$. Its maximum on the interval equals the summand in~\eqref{eq:mix}. Nature can attain all maxima simultaneously. Thus the objective is $\sum_j h_j(t_j)$. Integrating each derivative from zero to $t_j$ selects at each $v$ the suffix of bins with $t_j>v$. This proves the lower bound in~\eqref{eq:mixbound}.
+
+To attain it, observe that $k(v)$ is nondecreasing. Otherwise for $v<v'$ with $k(v')=a<b=k(v)$, the difference in cost between cuts $a$ and $b$ is $\sum_{a<j\le b}g_j$. It is nonnegative at $v$ and cannot decrease, by convexity. Cut $b$ would be at least as good as $a$ at $v'$, contradicting the largest-minimizer convention. Hence $\{v:k(v)<j\}$ is an initial interval of length $t_j$ for the proposed mixture. The integral for these marginals attains the pointwise minimum almost everywhere.
+\end{proof}
+
+Only the interior breakpoints $U_i/(U_i+W_i)$ with $U_iW_i>0$ require new scans. The lengths between consecutive breakpoints, including endpoints 0 and 1, supply the mixing probabilities. In the two-bin example above, assigning equal probability to always keeping and always replanning lowers worst-case regret from one to $1/2$. A controller subject to a hard safety constraint may have to exclude one or both actions before solving this problem.
+
+\section{How the losses vary with query price}\label{sec:prices}
+
+The ordering of a score may be adequate at one price and costly at another. A single weighted regression computes the entire optimal threshold curve. Let $D=d_i$ with probability $p_i$, let $w_j=\sum_{i\in I_j}p_i$, and write $M=\E[D\mid S]$ with bin values $m_j$. Fit nondecreasing means
+\begin{equation}\label{eq:pava}
+ q=\arg\min_{v_1\le\cdots\le v_m}\sum_jw_j(m_j-v_j)^2,\qquad Q=q_j\ \text{when } S=s_j .
+\end{equation}
+The unique minimizer exists by coercivity and strict convexity on a closed convex set. The pool-adjacent-violators algorithm merges neighboring blocks with decreasing means, retaining their weighted averages \citep{jordan}. Isotonic calibration also underlies decompositions of probabilistic forecast scores \citep{corp}. Here the regression target is the utility difference between two interventions.
+
+\begin{theorem}[One fit for every price]\label{thm:prices}
+For $J_T(c)=\E[(T-c)_+]$, the four optima satisfy
+\begin{equation}\label{eq:curves}
+ F=J_D,\qquad A=J_M,\qquad H=J_Q,\qquad B=J_\mu .
+\end{equation}
+For each price, replanning precisely in the bins with $q_j>c$ attains $H(c)$. The integrated losses are
+\begin{align}
+ 2\int_{\R} C(c)\,dc &= \E[(D-M)^2], \label{eq:areaC}\\
+ 2\int_{\R} O(c)\,dc &= \E[(M-Q)^2], \label{eq:areaO}\\
+ 2\int_{\R} (H(c)-B(c))\,dc &= \Var(Q).\label{eq:areaH}
+\end{align}
+In particular, $2\int_{\R}V(c)\,dc=\Var(D)$.
+\end{theorem}
+
+\begin{proof}
+Only the third representation in~\eqref{eq:curves} requires an optimization argument. For any nondecreasing $v$, the directional derivative at $q$ yields
+$\sum_j w_j(m_j-q_j)(v_j-q_j)\le0$.
+Increasing a suffix by one gives $\sum_{j>k}w_j(m_j-q_j)\le0$ for every cut. Each maximal constant block of $q$ can also be shifted by a sufficiently small amount in either direction. Its weighted residual sum is therefore zero. This gives $\E[M\mid Q]=Q$ and
+\[
+ \sum_{j>k}w_j(m_j-c)\ \le\ \sum_{j>k}w_j(q_j-c)\
+ \le\ \sum_j w_j[q_j-c]_+ .
+\]
+The suffix $q_j>c$ collects whole blocks and attains both inequalities, even if it is empty.
+
+For any adjacent pair $(T,U)$ from the list $D,M,Q,\mu$, we have $\E[T\mid U]=U$. The difference $J_T-J_U$ vanishes off the common range $[L,R]=[\min_i d_i,\max_i d_i]$, since block means are averages and the means agree. Integrating $(z-c)_+$ over this interval gives $(z-L)^2/2$ for $z\in[L,R]$. It follows that
+\[
+ 2\int_{\R}(J_T-J_U)\,dc
+ =\E[(T-L)^2-(U-L)^2]=\E[(T-U)^2],
+\]
+where the last equality uses $\E[TU]=\E[U^2]$. Apply this calculation to successive pairs, then to $(D,\mu)$.
+\end{proof}
+
+\key{Interpretation.}
+A score is lossless for every price exactly when $d_i$ is constant within each bin and those constants are nondecreasing. At one price only the signs in Theorem~\ref{thm:main} matter. Integration over all real prices includes subsidies. If only nonnegative prices are meaningful, then
+\begin{equation}\label{eq:positive}
+ 2\int_0^\infty(J_T-J_U)\,dc=\E[(T_+)^2]-\E[(U_+)^2],
+\end{equation}
+by integration of the same hinge from zero. Neither area specifies an operating price. If reading touch itself incurs a fixed overhead $\lambda$ before the gate acts and leaves both branches unchanged, the full tactile gate pays for that read precisely when $V(c)>\lambda$. For a threshold the corresponding test is $H(c)-B(c)>\lambda$.
+
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[x=9.25cm,y=14.1cm,font=\footnotesize\sffamily]
+\fill[teal!22] (-.13333333,0)--(.12,.152)--(.2,.12)--(.8,0)--cycle;
+\fill[rust!28] (-.6,0)--(.1,.14)--(-.13333333,0)--cycle;
+\fill[blue!10] (-.4,.04)--(.12,.248)--(.2,.20)--(.6,.04)--(.2,.12)--(.12,.152)--(.1,.14)--cycle;
+\foreach \y in {0,.05,.10,.15,.20,.25}{
+ \draw[slate!35,thin] (-.6,\y)--(.8,\y);
+ \node[anchor=east] at (-.605,\y){$\y$};}
+\draw[slate,thin] (-.6,.258)--(-.6,0)--(.8,0);
+\foreach \x in {-.6,-.4,-.2,0,.2,.4,.6,.8}{
+ \draw[slate] (\x,0)--(\x,-.004);
+ \node[anchor=north] at (\x,-.004){$\x$};}
+\draw[slate,densely dotted] (0,0)--(0,.26);
+\draw[ink,line width=1.1pt] (-.6,0)--(-.4,.04)--(.12,.248)--(.2,.20)--(.6,.04)--(.8,0);
+\draw[rust,dashed,line width=1.1pt] (-.6,0)--(.1,.14)--(.12,.152)--(.2,.12)--(.8,0);
+\draw[teal,densely dotted,line width=1.45pt] (-.6,0)--(-.13333333,0)--(.12,.152)--(.2,.12)--(.8,0);
+\node[anchor=west,text=ink,font=\small\sffamily\bfseries] at (-.615,.277){Gain over the best fixed action};
+\node[text=ink] at (.1,-.043){Query price $c$};
+\foreach \y in {.08,.12,.20}{\fill[ink] (0,\y) circle (1.35pt);}
+\node[anchor=west,text=ink] at (.155,.237){Full touch $F-B$};
+\node[anchor=west,text=ink] at (.30,.175){Compression loss $C$};
+\draw[ink,thin,->] (.30,.17)--(.236,.14);
+\node[anchor=west,text=rust] at (-.59,.166){Score lookup $A-B$};
+\draw[rust,thin,->] (-.355,.157)--(-.18,.086);
+\node[anchor=west,text=rust] at (-.575,.114){Ordering loss $O$};
+\draw[rust,thin,->] (-.37,.106)--(-.205,.054);
+\node[text=teal] at (.172,.049){Threshold $H-B$};
+\end{tikzpicture}
+\caption{Optimal gains for Table~\ref{tab:cells}. The upper band measures compression loss and the middle band measures ordering loss. The bottom area is the value retained by a threshold. The three dots show the gains at zero price. The lookup and threshold curves coincide from $c=0.1$ onward.}
+\label{fig:curves}
+\end{figure}
+
+For Table~\ref{tab:cells}, the first two score bins violate monotonicity. Pooling with weights $2/5$ and $1/5$ gives $-2/15$. The three areas in Figure~\ref{fig:curves}, from top to bottom, are $1/20$, $49/1500$, and $124/1875$. They sum to $0.1488$. Restricting to $c\ge0$ leaves $0.034$, $0.002$, and $0.0608$. In this example a claim that ordering is a large source of loss depends strongly on the prices of interest.
+
+\subsection{A fixed budget for new queries}\label{sec:budget}
+
+For a fixed checkpoint distribution, let $\beta\in[0,1]$ be the maximum average query rate. The best unpriced gain of a mixture of cuts is
+\[
+ T(\beta)=\max\left\{\sum_j w_jt_jm_j:\ 0\le t_1\le\cdots\le t_m\le1,\ 
+       \sum_j w_j t_j\le\beta\right\}.
+\]
+\begin{corollary}[Budgeted threshold]\label{cor:budget}
+$T(\beta)=\min_{c\ge0}\{H(c)+c\beta\}$. At most two cuts suffice.
+\end{corollary}
+\begin{proof}
+Every feasible mixture has gain at most $H(c)+c\beta$ by subtracting the price, applying~\eqref{eq:score}, and adding back the expense. If $\beta\ge\Prob(Q>0)$, take $c=0$ and replan on $Q>0$. Otherwise select $c>0$ with $\Prob(Q>c)\le\beta\le\Prob(Q\ge c)$. The cuts on $Q>c$ and $Q\ge c$ are both optimal at price $c$, since including a whole equal-price block adds zero net gain. Mixing to spend exactly $\beta$ attains the upper bound.
+\end{proof}
+
+For example, a budget of $0.3$ in Table~\ref{tab:cells} permits a half-and-half mixture of the cuts after scores 2 and 3. Their query rates are $0.4$ and $0.2$, and the average unpriced gain is $0.18$. The best single feasible cut has gain $0.16$. A per-episode cap on the total number of interventions involves additional sequential constraints.
+
+\subsection{Bias in the estimated area}\label{sec:bias}
+
+A direct plug-in calculation of the area under $V$ counts some sampling noise as decision value. Let $\Var_p(v)=\sum_i p_i v_i^2-(\sum_i p_i v_i)^2$ for a vector $v$.
+
+\begin{proposition}[Paired-sample correction]\label{pr:bias}
+Suppose the pairs in Section~\ref{sec:bounds} are independent across cells and i.i.d.\ within each cell, with variance $\sigma_i^2=\Var(D_{it})$. For known masses,
+\begin{equation}\label{eq:bias}
+ \E\left[\tfrac12\Var_p(\widehat d)\right]
+ =\int_{\R} V(c)\,dc+\tfrac12\sum_i p_i(1-p_i)\frac{\sigma_i^2}{N_i}.
+\end{equation}
+For $N_i\ge2$, subtracting the final term with unbiased within-cell sample variances gives an unbiased estimator of the full area.
+\end{proposition}
+\begin{proof}
+The expectation of $\sum_i p_i\widehat d_i^2$ exceeds $\sum_i p_i d_i^2$ by $\sum_i p_i\sigma_i^2/N_i$. Independence across cells makes the corresponding excess for the squared mean $\sum_i p_i^2\sigma_i^2/N_i$. Subtract and apply Theorem~\ref{thm:prices}.
+\end{proof}
+
+For binary success, $\sigma_i^2=\Prob(Y_R\ne Y_K\mid x,z_i)-d_i^2$. Both the rescues and the disruptions contribute to uncertainty. The corrected estimate may be negative in a small sample. The formula does not correct the separate areas after fitting an isotonic partition, or the optimum at a fixed price.
+
+
+\section{What a tactile interface can rule out}\label{sec:counter}
+
+The value of a gate depends on its information, feasible commands, and the effects of the available actions. The following constructions isolate failures of each assumption. They apply to systems satisfying the stated restrictions, irrespective of the size of the policy network.
+
+\subsection{The feedback deadline and the size of a correction}
+
+\begin{lemma}[Indistinguishable inputs]\label{lem:alias}
+Suppose states $s$ and $t$ give the same complete controller input at the deadline, and their acceptable action sets are disjoint. If the two states have probability masses $\pi_s,\pi_t$, every controller using only that input fails with probability at least $\min(\pi_s,\pi_t)$, even with private randomization independent of the state.
+\end{lemma}
+\begin{proof}
+Couple the two decisions with the same private seed. They then produce the same action. The sum of the two failure indicators is at least one for each seed. Weighting by the smaller mass and taking expectations proves the claim.
+\end{proof}
+
+Consider a signed contact reading with current value $p$, previous value $p-v$, and next value $p+v+u$ after correction $u$. The trend $v$ persists for one step. Success means staying within $r\ge0$ of $p$, so $|v+u|\le r$. Take trends $v=\pm d$ with $d>r$. The admissible intervals for $u$ are disjoint, although the current readings agree. If all other available inputs agree as well, Lemma~\ref{lem:alias} applies. This also models a cached command if the trend becomes distinguishable only after the last query and no feedback path can alter that command in time. Sampling a sensor faster helps only if its output can change the executed action.
+
+With two noiseless readings available in time, the choice $u=(p-v)-p=-v$ succeeds for both trends. If the residual must satisfy $|u|\le b$ with $b\ge0$, feasibility is exactly
+\begin{equation}\label{eq:cap}
+ \exists u:\ |u|\le b,\ |v+u|\le r\quad\Longleftrightarrow\quad |v|\le r+b .
+\end{equation}
+Necessity follows from the triangle inequality. Clipping $-v$ to $[-b,b]$ leaves error $\max\{|v|-b,0\}$, proving sufficiency. This limit concerns the net correction available before the deadline. A multistep controller may have a different feasible set.
+
+\key{What a perfect magnitude detector misses.}
+Give the two trends equal mass, let $K$ apply $-d$ and $R$ apply $+d$, and set $c=0$. Each branch succeeds in exactly one state. The signed history attains success one. A detector of the magnitude $|v|$ measures the disturbance perfectly but assigns both states the same score. A gate using that score attains success at most $1/2$, with $C=1/2$ and $O=0$. If the detector instead returns $v$, an arbitrary lookup succeeds everywhere, but a rule that replans at high $v$ has $O=1/2$ and $C=0$. Changing the sign of this last score recovers all the value. The dynamics and the two branches stay fixed across these comparisons.
+
+\subsection{Noisy touch and missed deadlines}\label{sec:noise}
+
+We can calculate how much of the preceding advantage survives a noisy or late sensor. Let $0\le r<d$ and keep the equal prior on the two trends. Take the actual corrective magnitudes to be $w=\min(b,d)$, so that $K$ applies $-w$ and $R$ applies $+w$. A fresh packet arrives before the decision deadline with probability $1-\eta$, independently of the trend. Conditional on timely arrival, its finite observation has law $P_+$ or $P_-$ according to the trend. A late packet yields the same missing symbol in both states. Both commands remain available at the deadline.
+
+\begin{proposition}[Timely value of a noisy packet]\label{pr:late}
+For binary success and $c\ge0$, if $d>r+b$ then $V(c)=0$. Otherwise
+\begin{equation}\label{eq:tv}
+ V(c)=\frac{1-\eta}{2}\sum_z
+  \big[(1-c)P_-(z)-(1+c)P_+(z)\big]_+ .
+\end{equation}
+At zero price this equals $(1-\eta)\operatorname{TV}(P_-,P_+)/2$, where $\operatorname{TV}(P_-,P_+)=\tfrac12\sum_z|P_-(z)-P_+(z)|$. For a sign measurement with symmetric error probability $\epsilon\le 1/2$, the value in the feasible case is
+\begin{equation}\label{eq:sign}
+ V(c)=\tfrac12(1-\eta)[1-2\epsilon-c]_+ .
+\end{equation}
+\end{proposition}
+\begin{proof}
+Above the correction limit both commands fail by~\eqref{eq:cap}. Otherwise $K$ succeeds exactly on the positive trend and $R$ on the negative one, so $B(c)=0$. The missing symbol has nonpositive net advantage. For a timely symbol $z$, the two joint masses are $(1-\eta)P_\pm(z)/2$. The gain from replanning equals the mass on $-d$ minus the mass on $+d$, less $c$ times their sum. Keep whenever this gain is negative. This gives~\eqref{eq:tv}. At zero price the sum of positive differences equals half the sum of absolute differences. For a symmetric sign channel only a reported negative trend can contribute, with bracket $(1-c)(1-\epsilon)-(1+c)\epsilon=1-2\epsilon-c$.
+\end{proof}
+
+The zero-price relation is the classical binary testing identity \citep{tsy} with an erasure mechanism. For example, with $\epsilon=0.2$, $\eta=0.5$, and $c=0.1$, a feasible pair of corrections yields $V=0.125$. A faster sensor increases the gain in proportion to the arrival probability only while the other assumptions hold. If late packets are more likely during rapid slip, the missing symbol itself can carry information and the simple factor $1-\eta$ can fail.
+
+\subsection{Prediction on demonstrations and the response to a new action}
+
+A second limitation concerns the data available to learn a correction. Related work on causal confusion studies ambiguities in imitation from observations \citep{dehaan}. Here even the demonstrated actions and next readings are logged. Consider two deterministic response laws for a scalar state $x$ and action $a$,
+\[
+ f_+(x,a)=x+(a-x),\qquad f_-(x,a)=x-(a-x).
+\]
+Suppose every demonstration uses $a=x$. Every logged triple is $(x,x,x)$ in either world, for any list of demonstrated states. Thus a learner can predict every demonstrated outcome exactly. Reaching $x+1$ requires $a=x+1$ under $f_+$ and $a=x-1$ under $f_-$. No learner given only that log and test state is guaranteed to choose correctly in both worlds. Within this two-model family, one query at $a=x+1$ identifies the world. At a restored copy of $x$, using the observed response as the action reaches the target.
+
+Even with a known world, a point predictor $y$ that cannot see the candidate action satisfies
+\[
+ |y-f_\pm(x,x+\delta)|+|y-f_\pm(x,x-\delta)|\ \ge\ 2|\delta|
+\]
+by the triangle inequality. Conditioning on the action removes this particular representational obstacle. The demonstration ambiguity remains until coverage or structural assumptions distinguish the two laws. Its prediction error on the demonstrated actions alone gives no guarantee about the ordering of intervention benefits.
+
+\section{Evaluation and reproducibility}\label{sec:eval}
+
+\subsection{What paired success counts establish}
+
+For a fixed coupling of binary outcomes and $c=0$, write $h=\Prob(Y_R=1,Y_K=0)$ and $b=\Prob(Y_K=1,Y_R=0)$. The mean advantage is $h-b$. An oracle that sees both outcomes gains $\min(h,b)$ over the better constant branch. Any predecision gate has
+\begin{equation}\label{eq:hindsight}
+ 0\le V(0)\le\min(h,b).
+\end{equation}
+Indeed, $\E\max(Y_R,Y_K)$ dominates the expected utility of a gate that must choose in advance. Both bounds are attainable with the same joint outcome distribution. A constant signal attains zero, while a signal revealing the sign of the eventual difference attains the upper bound. The latter represents an ideal information structure.
+
+A published example indicates the scale of this ambiguity. In a Push-T experiment, \citet[Sec.~5.4 and App.~H]{zhu} compare a baseline diffusion policy to an alarm-triggered resampling regime. In the pooled confirmatory condition, 377 of 2,000 paired episodes changed from failure to success, and 372 changed in the other direction. The observed difference was $5/2000=0.25$ percentage points. Applying~\eqref{eq:hindsight} to the empirical distribution gives a ceiling of $372/2000=18.6$ percentage points above the better regime. These are paired \emph{episodes} under two fixed regimes with repeated decisions. The ceiling depends on the coupling of the episodes. The counts alone cannot identify the gain of a predecision signal. This calculation illustrates the distinction without estimating the value of touch at a single checkpoint.
+
+\subsection{A protocol for evaluating a tactile monitor}\label{sec:protocol}
+
+A direct test requires an explicit definition of when the two continuations diverge. The following design separates the gate from the policy it invokes.
+
+\begin{enumerate}
+\item \key{Specify the checkpoint population.} Freeze the policy, controller, and future query protocol. Sample checkpoints before applying any candidate trigger, including low-error states. Prespecify the available context $X$, the additional tactile signal $Z$, the score, and any quantization. Log when each reading becomes available and when the first changed command can take effect.
+\item \key{Estimate comparable branches.} In a simulator, restore physical state, controller memory, queued commands, model cache, and random generator state. Run $K$ and $R$ to the same deadline. Couple exogenous noise where possible while preserving the marginal law of each branch. Test restoration with repeated identical commands. On hardware, randomized assignment at comparable checkpoints can identify mean contrasts under consistency and overlap, but it does not supply paired outcomes or justify the paired variance formula.
+\item \key{Evaluate the rule on independent episodes.} Fix learned representations and thresholds before evaluation. Within each context, compare $B$, $H$, $A$, and $F$ using the same cell masses and branch outcomes. Report the deployed rule's gain $G$, its query rate, and simultaneous uncertainty. If a common cut is required across contexts, evaluate that constraint explicitly. Separately optimized cuts can overstate its attainable gain.
+\item \key{Check the proposed remedy.} Substantial $C$ motivates a test of richer inputs, such as signed trends. Substantial $O$ motivates a test of a different mapping from the same score. A large $H-G$ motivates threshold selection on separate training episodes. Re-evaluate the resulting policy in closed loop to measure changes in checkpoint visitation and cumulative delay.
+\end{enumerate}
+
+The choice of cells is consequential. If each continuously valued score occurs once in a small data set, empirical compression loss vanishes by construction. Treating each realized pair as its own cell can also turn the cell optimum into a hindsight oracle. A meaningful finite experiment uses replicated conditions or an independently specified partition. Coarsening $X$ changes what the baseline knows and may create an apparent benefit from a tactile proxy for omitted context.
+
+\subsection{Machine checks and exact examples}\label{sec:formal}
+
+Table~\ref{tab:lean} summarizes the proofs in Lean 4.19.0 \citep{lean} with its standard library. Payoffs and bounds are integers. Scaling rational inputs by a common positive denominator preserves signs and optimal cuts, and scales all gains equally. Repeated entries in a finite seed list encode rational probabilities.
+
+\begin{table}[ht]
+\centering
+\caption{Lean proofs by source file. Counts include supporting lemmas.}
+\label{tab:lean}
+\smallskip\small
+\begin{tabularx}{\linewidth}{@{}lr>{\raggedright\arraybackslash}X@{}}
+\toprule
+File & Count & Scope and representative declarations\\
+\midrule
+\code{TactileLimits.lean} & 26 & Value of information, input ambiguity, control bounds and response identification. See \code{exact\_value}, \code{weighted\_randomized\_error}, \code{bounded\_correction\_iff}, and \code{no\_passive\_learner}.\\[3pt]
+\code{Threshold.lean} & 17 & Suffix optimality and Theorem~\ref{thm:main}. See \code{minimum\_regret}, \code{inversion\_bound}, \code{decomposition}, and \code{zero\_total\_regret\_iff}.\\[3pt]
+\code{Intervals.lean} & 8 & Integer endpoint bounds and witnesses in Theorem~\ref{thm:box}. See \code{fixed\_cut\_bounds}, \code{maximum\_attained}, and \code{common\_minimizer}.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The verification script checks the dependency report of each of the 51 declarations. The reported dependencies use only \code{propext}, \code{Classical.choice}, and \code{Quot.sound}. The continuous interval argument, outer optimizations over uncertain tables, robust mixtures, statistical guarantees, isotonic analysis, price integrals, and noisy-packet formula have ordinary mathematical proofs in the text. A proof about the finite model does not validate its premises for a particular robot.
+
+The script \code{examples.py} reproduces the numerical inputs to both figures with exact fractions. It enumerates all 3,905 sequences of one to five ordered bin means drawn from $\{-1,-1/2,0,1/2,1\}$ with weights alternating between one and two before normalization. It compares all suffixes with the fitted rule at every knot and checks the areas by trapezoidal integration. For four cells with scores $(1,1,2,3)$ it also tests all $6^4=1{,}296$ boxes with endpoints in $\{-1,0,1\}$. It checks the cut bounds on the integer grid and compares the robust mixture against direct enumeration on the grid of breakpoints. Finally it checks~\eqref{eq:sign} and the infeasible case by enumerating all gates on three packet symbols across 1,080 settings.
+
+\section{Conclusion}\label{sec:conclusion}
+
+A tactile monitor can lose value at three distinct steps. Its score can merge observations that favor different actions, its ordering can prevent the best score-based choice, and a fitted threshold can fall short of the best cut. With binary outcomes at zero price, these losses are differences in success probability. A direct test holds the two continuations fixed and measures how the preferred action changes with information available before the command deadline. How often the preferred action changes in deployed tactile VLAs, and how repeated interventions affect its value, remain open questions.
+
+\section*{Data, code, and use of generative AI}
+Proofs, scripts, and examples accompany the paper. The only empirical data are aggregate counts from \citet{zhu}. OpenAI ChatGPT and Codex assisted with the literature search, development of mathematical arguments, manuscript preparation, Lean formalization, and numerical checks.
+
+
+\begingroup
+\fontsize{9.5}{11.35}\selectfont
+\begin{thebibliography}{99}
+
+\bibitem[Yang et~al.(2026)]{simple}
+C. Yang, L. Shi, C. Wu, H. Zhang, R. Chen, L. Zhang, X. Hu, M. Xu, J. Fan, and C. Wang.
+SimpleTouch: Can vision-language-action models master contact-rich manipulation without tactile policy pretraining?
+\arx{2610.02784v1}, 2026.
+
+\bibitem[Zhang et~al.(2026)]{chunk}
+T.~T. Zhang, D. Pfrommer, C. Pan, N. Matni, and M. Simchowitz.
+Action chunking and data augmentation yield exponential improvements in behavior cloning for continuous spaces.
+\href{https://proceedings.iclr.cc/paper_files/paper/2026/hash/cd96cb9a239c37b39dbf34f3f5a4c56f-Abstract-Conference.html}{\emph{International Conference on Learning Representations}}, 2026.
+
+\bibitem[Pan et~al.(2026)]{corrector}
+Y. Pan, M. Pan, Q. Lu, J. Huang, M. Zhang, S. Huang, X. Li, J. Zhang, Y. Shen, X. Zhang, and W. Zhang.
+VLA-Corrector: Lightweight detect-and-correct inference for adaptive action horizon.
+\arx{2607.01804v2}, 2026.
+
+\bibitem[Xiao et~al.(2026)]{mxi}
+W. Xiao, S. Zhou, J. Qiao, W. Sheng, F. Yan, J. Peng, Y. Liu, H. Wang, L. Ma, and C. Yang.
+MXI-ReTac: When to intervene and how to correct in contact-rich visuotactile manipulation.
+\arx{2611.37034v2}, 2026.
+
+\bibitem[Wang et~al.(2026)]{vitar}
+Y. Wang, R. Wu, J. Liu, and X. Li.
+ViTaR: Visuo-tactile residual adaptation for foundation VLA manipulation.
+\arx{2608.15816v1}, 2026.
+
+\bibitem[Ahmedt-Aristizabal et~al.(2026)]{rescue}
+D. Ahmedt-Aristizabal, A. Khamis, M.~A. Armin, and L. Petersson.
+RESCUE: Is this alarm worth acting on? Counterfactual evaluation of VLA runtime monitors.
+\arx{2610.13516v1}, 2026.
+
+\bibitem[Gunter et~al.(2011)]{gunter}
+L. Gunter, J. Zhu, and S.~A. Murphy.
+Variable selection for qualitative interactions.
+\emph{Statistical Methodology}, 8(1), 42--55, 2011. \doi{10.1016/j.stamet.2009.05.003}.
+
+\bibitem[Hines et~al.(2025)]{hines}
+O.~J. Hines, K. Diaz-Ordaz, and S. Vansteelandt.
+Variable importance measures for heterogeneous treatment effects.
+\emph{Biometrics}, 81(4), ujaf140, 2025. \doi{10.1093/biomtc/ujaf140}.
+
+\bibitem[Crippa(2025)]{crippa}
+F. Crippa.
+Regret analysis in threshold policy design.
+\emph{Journal of Econometrics}, 249, 105998, 2025. \doi{10.1016/j.jeconom.2025.105998}.
+
+\bibitem[Manski(2007)]{manski}
+C.~F. Manski.
+Minimax-regret treatment choice with missing outcome data.
+\emph{Journal of Econometrics}, 139(1), 105--115, 2007. \doi{10.1016/j.jeconom.2006.06.006}.
+
+\bibitem[Hern\'andez-Orallo et~al.(2012)]{orallo}
+J. Hern\'andez-Orallo, P. Flach, and C. Ferri.
+A unified view of performance metrics: Translating threshold choice into expected classification loss.
+\href{https://jmlr.org/papers/v13/hernandez-orallo12a.html}{\emph{Journal of Machine Learning Research}, 13, 2813--2869}, 2012.
+
+\bibitem[Jordan et~al.(2022)]{jordan}
+A.~I. Jordan, A. M\"uhlemann, and J.~F. Ziegel.
+Characterizing the optimal solutions to the isotonic regression problem for identifiable functionals.
+\emph{Annals of the Institute of Statistical Mathematics}, 74, 489--514, 2022. \doi{10.1007/s10463-021-00808-0}.
+
+\bibitem[Kaas et~al.(2000)]{kaas}
+R. Kaas, J. Dhaene, and M.~J. Goovaerts.
+Upper and lower bounds for sums of random variables.
+\emph{Insurance: Mathematics and Economics}, 27(2), 151--168, 2000. \doi{10.1016/S0167-6687(00)00060-3}.
+
+\bibitem[Hoeffding(1963)]{hoeff}
+W. Hoeffding.
+Probability inequalities for sums of bounded random variables.
+\emph{Journal of the American Statistical Association}, 58(301), 13--30, 1963. \doi{10.1080/01621459.1963.10500830}.
+
+\bibitem[Best et~al.(2000)]{best}
+M.~J. Best, N. Chakravarti, and V.~A. Ubhaya.
+Minimizing separable convex functions subject to simple chain constraints.
+\emph{SIAM Journal on Optimization}, 10(3), 658--672, 2000. \doi{10.1137/S1052623497314970}.
+
+\bibitem[Dimitriadis et~al.(2021)]{corp}
+T. Dimitriadis, T. Gneiting, and A.~I. Jordan.
+Stable reliability diagrams for probabilistic classifiers.
+\emph{Proceedings of the National Academy of Sciences}, 118(8), e2016191118, 2021. \doi{10.1073/pnas.2016191118}.
+
+\bibitem[Tsybakov(2009)]{tsy}
+A.~B. Tsybakov.
+\emph{Introduction to Nonparametric Estimation}. Springer, 2009, Chapter~2. \doi{10.1007/b13794}.
+
+\bibitem[de Haan et~al.(2019)]{dehaan}
+P. de Haan, D. Jayaraman, and S. Levine.
+Causal confusion in imitation learning.
+\href{https://papers.neurips.cc/paper_files/paper/2019/hash/947018640bf36a2bb609d3557a285329-Abstract.html}{\emph{Advances in Neural Information Processing Systems}, 32}, 2019.
+
+\bibitem[Zhu et~al.(2026)]{zhu}
+R. Zhu, G. Du, I. Liang, R. Liu, J. Cui, X. Li, C. Xiong, Z. Wang, C. Zhao, Y. Liu, and H. Tang.
+Knowing when to yield: An anatomy of runtime failure alarms for chunked diffusion policies.
+\arx{2612.02664v1}, 2026.
+
+\bibitem[de Moura and Ullrich(2021)]{lean}
+L. de Moura and S. Ullrich.
+The Lean 4 theorem prover and programming language.
+In \emph{Automated Deduction -- CADE 28}, 625--635, 2021. \doi{10.1007/978-3-030-79876-5_37}.
+
+\end{thebibliography}
+\endgroup
+\end{document}
