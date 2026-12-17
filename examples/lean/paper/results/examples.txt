@@ -1,0 +1,15 @@
+Figure 2. Price, full, lookup, threshold (each above fixed)
+-3/5 0 0 0
+-2/5 1/25 1/25 0
+-2/15 11/75 7/75 0
+0 1/5 3/25 2/25
+1/10 6/25 7/50 7/50
+3/25 31/125 19/125 19/125
+1/5 1/5 3/25 3/25
+3/5 1/25 1/25 1/25
+4/5 0 0 0
+Areas (all prices, nonnegative prices) [(Fraction(1, 20), Fraction(17, 500)), (Fraction(49, 1500), Fraction(1, 500)), (Fraction(124, 1875), Fraction(38, 625))]
+Regret lower and upper bounds by cut [Fraction(9, 50), Fraction(11, 50), Fraction(11, 100), Fraction(7, 50), Fraction(29, 100)] [Fraction(11, 50), Fraction(13, 50), Fraction(13, 100), Fraction(9, 50), Fraction(7, 20)]
+PASS   ordered tables checked 3905
+PASS   interval boxes checked, including robust mixtures 1296
+PASS   packet and correction settings checked 1080
