@@ -1,0 +1,65 @@
+Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
+Source SHA-256 7611c4e04f80c34d6ca651e25663abac2584a3e4e07dc8cf84eb6f49d3d946d4
+Command   lean -DwarningAsError=true TactileLimits.lean
+Lean exit code   0
+'TactileLimits.no_common_action' does not depend on any axioms
+'TactileLimits.randomized_error' depends on axioms: [propext, Quot.sound]
+'TactileLimits.weighted_randomized_error' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Contact.opposite_trends' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Contact.current_only' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Contact.stale_chunk' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Contact.current_randomized' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Contact.two_samples' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Contact.bounded_correction_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Value.score_upper' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Value.oracle_attains' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Value.split_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Value.exact_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Value.sign_witnesses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Value.strict_value_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Value.blind_is_best' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Alarm.monotone_regret' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Alarm.monotone_ceiling' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Alarm.threshold_ceiling' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Alarm.two_group_example' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Identification.same_demo' depends on axioms: [propext]
+'TactileLimits.Identification.same_log' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Identification.opposite_for_offset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Identification.action_blind_L1' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Identification.no_passive_learner' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Identification.one_probe_suffices' depends on axioms: [propext, Quot.sound]
+PASS   26 theorems checked and audited
+Source SHA-256 7fb5b5765628e6074d261ebcdbb3347dc49d4659ea6dbd2f855ef2735c61b196
+Command   lean -DwarningAsError=true Threshold.lean
+Lean exit code   0
+'TactileLimits.Threshold.suffix_upper' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Threshold.suffix_attains' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Threshold.sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Threshold.balance' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Threshold.cut_regret' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Threshold.minimum_regret' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Threshold.neg_dominates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Threshold.regret_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Threshold.inversion_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Threshold.perfect_if_ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Threshold.zero_regret_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Grouped.mass_signs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Grouped.consistent_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Grouped.tie_loss_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Grouped.compression_identity' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Grouped.decomposition' depends on axioms: [propext, Quot.sound]
+'TactileLimits.Grouped.zero_total_regret_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+PASS   17 theorems checked and audited
+Source SHA-256 ebab56ffe53c714ccda11bf935fb7ff57a2540575b8e164d08438c8c8f6d0cbc
+Command   lean -DwarningAsError=true Intervals.lean
+Lean exit code   0
+'TactileLimits.Intervals.near_cell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Intervals.mass_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Intervals.endpoints' depends on axioms: [propext]
+'TactileLimits.Intervals.near_vector' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Intervals.fixed_cut_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Intervals.maximum_attained' depends on axioms: [propext]
+'TactileLimits.Intervals.minimum_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TactileLimits.Intervals.common_minimizer' depends on axioms: [propext, Classical.choice, Quot.sound]
+PASS   8 theorems checked and audited
+Total theorem declarations checked and audited 51
