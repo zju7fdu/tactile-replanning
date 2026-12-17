@@ -1,0 +1,7 @@
+name = "tactile_replanning"
+defaultTargets = ["TactileReplanning"]
+
+[[lean_lib]]
+name = "TactileReplanning"
+srcDir = "lean"
+roots = ["TactileLimits", "Threshold", "Intervals", "FiveCells"]
