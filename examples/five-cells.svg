@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" role="img" aria-labelledby="title desc">
+  <title id="title">How two restrictions change the decision to replan</title>
+  <desc id="desc">Cells A and B have the same score, but opposite action preferences. With five equally likely cells at zero price, full touch achieves 76 percent, a score lookup achieves 68 percent, and the best threshold achieves 64 percent. These are constructed probabilities.</desc>
+  <rect width="960" height="360" rx="14" fill="#f7f9fc"/>
+  <g font-family="DejaVu Sans, Arial, sans-serif" text-anchor="middle" fill="#163047">
+    <text x="25" y="30" text-anchor="start" font-size="16" font-weight="700" fill="#486176">Constructed example</text>
+    <text x="935" y="30" text-anchor="end" font-size="16" fill="#486176">Equal probabilities &#183; Zero query price</text>
+    <g transform="translate(0,39)">
+    <rect x="1" y="127" width="958" height="1" rx="0" fill="#d2dde5"/>
+    <text x="25" y="34" font-size="17" font-weight="700" text-anchor="start" fill="#163047">Contact cell</text>
+    <text x="25" y="71" font-size="17" font-weight="400" text-anchor="start" fill="#163047">Alarm score</text>
+    <text x="25" y="108" font-size="17" font-weight="400" text-anchor="start" fill="#163047">Replan − keep</text>
+    <text x="252" y="34" font-size="19" font-weight="700" text-anchor="middle" fill="#163047">A</text>
+    <text x="252" y="108" font-size="19" font-weight="700" text-anchor="middle" fill="#056961">+0.6</text>
+    <text x="371" y="34" font-size="19" font-weight="700" text-anchor="middle" fill="#163047">B</text>
+    <text x="371" y="108" font-size="19" font-weight="700" text-anchor="middle" fill="#a63823">−0.4</text>
+    <text x="490" y="34" font-size="19" font-weight="700" text-anchor="middle" fill="#163047">C</text>
+    <text x="490" y="108" font-size="19" font-weight="700" text-anchor="middle" fill="#a63823">−0.6</text>
+    <text x="609" y="34" font-size="19" font-weight="700" text-anchor="middle" fill="#163047">D</text>
+    <text x="609" y="108" font-size="19" font-weight="700" text-anchor="middle" fill="#056961">+0.2</text>
+    <text x="728" y="34" font-size="19" font-weight="700" text-anchor="middle" fill="#163047">E</text>
+    <text x="728" y="108" font-size="19" font-weight="700" text-anchor="middle" fill="#056961">+0.8</text>
+    <rect x="201" y="47" width="221" height="33" rx="6" fill="#f8e6d9"/>
+    <text x="311" y="70" font-size="17" font-weight="700" text-anchor="middle" fill="#8d3718">1  (same score)</text>
+    <text x="490" y="70" font-size="18" font-weight="700" text-anchor="middle" fill="#163047">2</text>
+    <text x="609" y="70" font-size="18" font-weight="700" text-anchor="middle" fill="#163047">3</text>
+    <text x="728" y="70" font-size="18" font-weight="700" text-anchor="middle" fill="#163047">4</text>
+    <text x="879" y="108" font-size="17" font-weight="700" text-anchor="middle" fill="#163047">Success</text>
+    <text x="25" y="172" font-size="18" font-weight="700" text-anchor="start" fill="#163047">Full touch</text>
+    <rect x="201" y="143" width="102" height="43" rx="6" fill="#086969"/>
+    <text x="252" y="171" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">Replan</text>
+    <rect x="320" y="143" width="102" height="43" rx="6" fill="#e4ebf2"/>
+    <text x="371" y="171" font-size="17" font-weight="400" text-anchor="middle" fill="#2e465b">Keep</text>
+    <rect x="439" y="143" width="102" height="43" rx="6" fill="#e4ebf2"/>
+    <text x="490" y="171" font-size="17" font-weight="400" text-anchor="middle" fill="#2e465b">Keep</text>
+    <rect x="558" y="143" width="102" height="43" rx="6" fill="#086969"/>
+    <text x="609" y="171" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">Replan</text>
+    <rect x="677" y="143" width="102" height="43" rx="6" fill="#086969"/>
+    <text x="728" y="171" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">Replan</text>
+    <text x="879" y="173" font-size="24" font-weight="700" text-anchor="middle" fill="#163047">76%</text>
+    <text x="25" y="228" font-size="18" font-weight="700" text-anchor="start" fill="#163047">Score lookup</text>
+    <rect x="201" y="199" width="102" height="43" rx="6" fill="#086969"/>
+    <text x="252" y="227" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">Replan</text>
+    <rect x="320" y="199" width="102" height="43" rx="6" fill="#086969"/>
+    <text x="371" y="227" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">Replan</text>
+    <rect x="439" y="199" width="102" height="43" rx="6" fill="#e4ebf2"/>
+    <text x="490" y="227" font-size="17" font-weight="400" text-anchor="middle" fill="#2e465b">Keep</text>
+    <rect x="558" y="199" width="102" height="43" rx="6" fill="#086969"/>
+    <text x="609" y="227" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">Replan</text>
+    <rect x="677" y="199" width="102" height="43" rx="6" fill="#086969"/>
+    <text x="728" y="227" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">Replan</text>
+    <text x="879" y="229" font-size="24" font-weight="700" text-anchor="middle" fill="#163047">68%</text>
+    <text x="25" y="284" font-size="18" font-weight="700" text-anchor="start" fill="#163047">Best threshold</text>
+    <rect x="201" y="255" width="102" height="43" rx="6" fill="#e4ebf2"/>
+    <text x="252" y="283" font-size="17" font-weight="400" text-anchor="middle" fill="#2e465b">Keep</text>
+    <rect x="320" y="255" width="102" height="43" rx="6" fill="#e4ebf2"/>
+    <text x="371" y="283" font-size="17" font-weight="400" text-anchor="middle" fill="#2e465b">Keep</text>
+    <rect x="439" y="255" width="102" height="43" rx="6" fill="#e4ebf2"/>
+    <text x="490" y="283" font-size="17" font-weight="400" text-anchor="middle" fill="#2e465b">Keep</text>
+    <rect x="558" y="255" width="102" height="43" rx="6" fill="#086969"/>
+    <text x="609" y="283" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">Replan</text>
+    <rect x="677" y="255" width="102" height="43" rx="6" fill="#086969"/>
+    <text x="728" y="283" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">Replan</text>
+    <text x="879" y="285" font-size="24" font-weight="700" text-anchor="middle" fill="#163047">64%</text>
+    </g>
+  </g>
+</svg>
